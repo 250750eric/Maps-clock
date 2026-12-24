@@ -41,7 +41,7 @@ Maps-clock 把五個模組放在同一個畫面：**時間、速度、地圖、�
 地圖圖磚需要網路；沒有網路時時鐘與步數照常運作。
 
 ### Android 版
-**下載 APK（v1.6）：** https://github.com/250750eric/Maps-clock/raw/main/releases/maps-clock-v1_6.apk
+**下載 APK（v1.6）：** https://github.com/250750eric/Maps-clock/releases/download/V1.6/maps-clock-v1_6.apk
 
 安裝 APK 後允許定位權限。權限只有三個：網路（地圖圖磚）、精確定位、粗略定位。
 不需要帳號，不上傳任何資料。
