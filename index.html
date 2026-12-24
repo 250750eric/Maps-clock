@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>GPS Clock Elite v2</title>
+<title>GPS Clock Elite v3（動態替換）</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -31,8 +31,9 @@
     height: 100vh;
     overflow: hidden;
     display: grid;
-    grid-template-rows: 1fr 2.5fr 1fr;
+    grid-template-rows: 1.08fr 2.34fr 1.08fr;
     grid-template-columns: 1fr 1fr;
+    grid-template-areas: "tl tr" "mid mid" "bl br";
     gap: 6px;
     padding: 6px;
   }
@@ -73,20 +74,43 @@
   #panel-time::before { background: linear-gradient(90deg, transparent, var(--accent), transparent); }
 
   .time-display {
-    font-family: 'Orbitron', monospace;
-    font-size: clamp(28px, 6vw, 48px);
-    font-weight: 900;
+    /* 楷體（Android 無楷體時退 serif）；小一號＋單行不換行防 12H 跳版 */
+    font-family: "KaiTi", "DFKai-SB", "BiauKai", "Kaiti TC", "STKaiti", serif;
+    font-size: clamp(24px, 5vw, 42px);
+    font-weight: 700;
     color: var(--accent);
     text-shadow: var(--glow);
-    letter-spacing: 2px;
-    line-height: 1;
+    letter-spacing: 1px;
+    line-height: 1.15;
+    white-space: nowrap;
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
   }
+  .time-main { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .time-ampm {
+    font-size: 0.36em;
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin-left: 0.22em;
+    min-width: 1.5em;
+    text-align: left;
+    white-space: nowrap;
+    display: none;
+  }
+  .time-ampm.show { display: inline-block; }
 
   .date-display {
     font-size: clamp(10px, 2vw, 13px);
     color: var(--muted);
     margin-top: 4px;
     letter-spacing: 1px;
+    white-space: nowrap;
+    text-align: center;
+    width: 100%;
   }
 
   .lunar-display {
@@ -94,6 +118,9 @@
     color: var(--accent);
     opacity: 0.7;
     margin-top: 2px;
+    white-space: nowrap;
+    text-align: center;
+    width: 100%;
   }
 
   /* 時速面板 */
@@ -135,7 +162,6 @@
 
   /* 地圖面板 */
   #panel-map {
-    grid-column: 1 / 3;
     padding: 0;
     overflow: hidden;
   }
@@ -178,21 +204,36 @@
     backdrop-filter: blur(4px);
   }
 
-  /* 設定面板 */
-  #panel-settings { justify-content: flex-start; padding-top: 6px; }
+  /* 設定面板（排版放鬆：觸控高度 ≥40px，字級隨格寬 cqw 放大） */
+  #panel-settings { justify-content: center; padding: clamp(6px, 2.5cqw, 18px) clamp(10px, 4cqw, 28px); }
   #panel-settings::before { background: linear-gradient(90deg, transparent, #a855f7, transparent); }
 
+  .settings-title {
+    width:100%; max-width:560px; text-align:center;
+    font-size:clamp(11px, 5cqw, 26px);
+    letter-spacing:3px; color:#a855f7; font-family:'Orbitron',monospace;
+    padding:clamp(3px, 1.2cqw, 10px) 0; margin-bottom:clamp(4px, 2cqw, 14px);
+    border:1px solid rgba(168,85,247,0.3);
+    border-radius:8px; background:rgba(168,85,247,0.08);
+  }
   .setting-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     width: 100%;
-    margin: 3px 0;
-    gap: 8px;
+    max-width: 560px;
+    margin: clamp(2px, 1.2cqw, 10px) 0;
+    gap: clamp(8px, 3cqw, 20px);
+  }
+  /* 報時＋時制並排一列，省一列高度給觸控空間 */
+  .setting-pair { gap: clamp(10px, 4cqw, 28px); }
+  .setting-item {
+    display: flex; align-items: center; justify-content: space-between;
+    flex: 1; min-width: 0; gap: clamp(6px, 2cqw, 14px);
   }
 
   .setting-label {
-    font-size: clamp(9px, 1.8vw, 11px);
+    font-size: clamp(11px, 5cqw, 26px);
     color: var(--muted);
     white-space: nowrap;
   }
@@ -200,14 +241,17 @@
   .toggle-btn {
     background: rgba(168,85,247,0.15);
     border: 1px solid rgba(168,85,247,0.4);
-    border-radius: 20px;
+    border-radius: 999px;
     color: #a855f7;
-    font-size: clamp(8px, 1.6vw, 10px);
-    padding: 3px 8px;
+    font-size: clamp(11px, 4.8cqw, 24px);
+    padding: 6px clamp(12px, 4cqw, 28px);
+    min-height: clamp(40px, 14cqw, 64px);
+    min-width: clamp(58px, 20cqw, 120px);
     cursor: pointer;
     font-family: 'Orbitron', monospace;
     white-space: nowrap;
     transition: all 0.2s;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .toggle-btn.active {
@@ -222,13 +266,16 @@
   .announce-btn {
     background: rgba(0,212,255,0.1);
     border: 1px solid rgba(0,212,255,0.3);
-    border-radius: 20px;
+    border-radius: 999px;
     color: var(--accent);
-    font-size: clamp(8px, 1.6vw, 10px);
-    padding: 3px 8px;
+    font-size: clamp(11px, 4.8cqw, 24px);
+    padding: 6px clamp(14px, 5cqw, 34px);
+    min-height: clamp(40px, 14cqw, 64px);
+    min-width: clamp(84px, 28cqw, 170px);
     cursor: pointer;
     font-family: 'Orbitron', monospace;
     transition: all 0.2s;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .announce-btn:active {
@@ -346,6 +393,7 @@
     transition: all 0.2s;
   }
 
+  .reset-all-btn { color:#ffaa00; border-color:rgba(255,170,0,0.4); background:rgba(255,170,0,0.1); }
   .reset-btn:active {
     background: rgba(255,80,80,0.3);
     transform: scale(0.95);
@@ -371,23 +419,347 @@
     50% { opacity: 0.4; }
   }
 
+
+  /* ===== 動態替換（五格：四角任一格與中間大格互換） ===== */
+  .slot-tl { grid-area: tl; }
+  .slot-tr { grid-area: tr; }
+  .slot-mid { grid-area: mid; }
+  .slot-bl { grid-area: bl; }
+  .slot-br { grid-area: br; }
+  .swappable { container-type: inline-size; }
+  .swappable.is-small { cursor: pointer; }
+  .swappable.is-center { justify-content: center; }
+  .swap-hint {
+    position: absolute; top: 6px; right: 8px; z-index: 1001;
+    font-size: 13px; color: var(--muted); opacity: 0;
+    pointer-events: none; transition: opacity .3s;
+  }
+  .swappable.is-small .swap-hint { opacity: .85; }
+  .swapping { z-index: 50; will-change: transform; }
+  /* 字體隨格子寬度縮放（cqw）：放大到中間格自動變大 */
+  /* 雙指縮放時間字體：--time-scale-eff 由 JS 依倍率與格寬上限設定 */
+  #panel-time { --time-scale-eff: 1.15; touch-action: none; }
+  #panel-time .panel-label { font-size: clamp(9px, 4.5cqw, 20px); }
+  #panel-time .time-display { font-size: calc(clamp(20px, 12cqw, 118px) * var(--time-scale-eff)); }
+  #panel-time .date-display { font-size: calc(clamp(10px, 5.5cqw, 34px) * (0.9 + 0.1 * var(--time-scale-eff))); }
+  #panel-time .lunar-display { font-size: calc(clamp(9px, 5cqw, 30px) * (0.9 + 0.1 * var(--time-scale-eff))); }
+  .pinch-hint {
+    position: absolute; bottom: 6px; left: 10px; z-index: 1001;
+    font-size: 11px; letter-spacing: 1px; color: var(--muted);
+    opacity: .75; pointer-events: none; transition: opacity .8s;
+  }
+  .pinch-hint.fade { opacity: 0; }
+  .pinch-badge {
+    position: absolute; bottom: 6px; right: 10px; z-index: 1001;
+    font-size: 12px; font-weight: 700; color: var(--accent);
+    opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .pinch-badge.show { opacity: .95; }
+  #panel-steps .steps-display { font-size: clamp(24px, 15cqw, 130px); }
+  #panel-steps .steps-sub { font-size: clamp(9px, 5cqw, 28px); }
+  #panel-steps .tab-btn { font-size: clamp(8px, 4.5cqw, 24px); padding: clamp(3px, 1.5cqw, 12px) 0; }
+  #panel-steps .trip-val { font-size: clamp(13px, 7.5cqw, 52px); }
+  #panel-steps .trip-lbl { font-size: clamp(9px, 4cqw, 22px); }
+  #panel-steps .reset-btn { font-size: clamp(8px, 4.5cqw, 24px); padding: clamp(4px, 2cqw, 14px) clamp(14px, 6cqw, 40px); }
+  #panel-steps.is-center .tabs { max-width: 560px; }
+  #panel-steps.is-center .steps-bar { max-width: 560px; }
+  #panel-steps.is-center .trip-grid { max-width: 560px; }
+  /* 速度放大到中間格：數字/單位/速度條隨格寬放大 */
+  #panel-speed .panel-label { font-size: clamp(9px, 4.5cqw, 22px); }
+  #panel-speed .speed-display { font-size: clamp(32px, 24cqw, 220px); }
+  #panel-speed .speed-unit { font-size: clamp(10px, 5cqw, 30px); }
+  #panel-speed .speed-bar { height: clamp(4px, 1.4cqw, 10px); margin-top: clamp(6px, 2.5cqw, 20px); }
+  #panel-speed.is-center .speed-bar { max-width: 560px; }
+  /* 地圖縮到小格：隱藏座標與縮放鈕，狀態標籤縮小 */
+  #panel-map.is-small .map-coords { display: none; }
+  #panel-map.is-small .leaflet-control-zoom { display: none; }
+  #panel-map.is-small .map-overlay { font-size: 8px; padding: 2px 6px; top: 4px; left: 4px; }
+  #panel-map.is-small #map { pointer-events: none; }
+
   /* Leaflet 覆蓋深色 */
   .leaflet-tile-pane { filter: brightness(0.85) saturate(0.7) hue-rotate(180deg) invert(1); }
   .leaflet-marker-pane, .leaflet-overlay-pane { filter: none; }
+
+  /* 右上浮動關閉鈕 */
+  #close-btn {
+    position: fixed; top: 10px; right: 10px; z-index: 9999;
+    width: 40px; height: 40px; border-radius: 50%;
+    border: 1px solid rgba(0,212,255,0.45);
+    background: rgba(10,14,26,0.55); color: #e0f0ff;
+    font-size: 20px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    backdrop-filter: blur(2px); -webkit-tap-highlight-color: transparent;
+  }
+  #close-btn:active { background: rgba(255,107,53,0.65); }
+
+  /* 步數目標設定 */
+  .steps-goal-btn {
+    background: rgba(57,255,20,0.08);
+    border: 1px solid rgba(57,255,20,0.25);
+    border-radius: 999px;
+    color: var(--muted);
+    font-family: 'Noto Sans TC', sans-serif;
+    cursor: pointer;
+    margin-top: 4px;
+    padding: 4px 14px;
+    min-height: 28px;
+    transition: all 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .steps-goal-btn:active { background: rgba(57,255,20,0.25); transform: scale(0.96); }
+  .steps-goal-btn.achieved {
+    color: #ffd700; border-color: rgba(255,215,0,0.6);
+    background: rgba(255,215,0,0.12);
+    box-shadow: 0 0 12px rgba(255,215,0,0.35);
+    font-weight: 700;
+  }
+  #panel-steps .steps-goal-btn { font-size: clamp(9px, 5cqw, 28px); padding: clamp(3px, 1.2cqw, 10px) clamp(12px, 4cqw, 32px); }
+  .steps-bar-fill.achieved { background: linear-gradient(90deg, #ffd700, #ffaa00); box-shadow: 0 0 10px #ffd700; }
+
+  #goal-modal {
+    position: fixed; inset: 0; z-index: 10001;
+    background: rgba(4,6,14,0.72);
+    display: none; align-items: center; justify-content: center;
+    padding: 18px;
+  }
+  #goal-modal.open { display: flex; }
+  .goal-card {
+    width: 100%; max-width: 360px;
+    background: #0f1628;
+    border: 1px solid rgba(57,255,20,0.45);
+    border-radius: 16px;
+    box-shadow: 0 0 28px rgba(57,255,20,0.25);
+    padding: 20px 18px 16px;
+    text-align: center;
+  }
+  .goal-title {
+    font-size: 17px; font-weight: 700; color: var(--accent3);
+    letter-spacing: 2px; margin-bottom: 14px;
+  }
+  .goal-input-row { display: flex; align-items: center; justify-content: center; gap: 8px; }
+  #goal-input {
+    width: 150px; min-height: 52px;
+    background: rgba(57,255,20,0.07);
+    border: 1px solid rgba(57,255,20,0.5);
+    border-radius: 10px;
+    color: #e0f0ff; text-align: center;
+    font-family: 'Orbitron', monospace; font-size: 26px; font-weight: 700;
+    outline: none;
+  }
+  #goal-input:focus { border-color: var(--accent3); box-shadow: 0 0 12px rgba(57,255,20,0.4); }
+  #goal-input.invalid { border-color: #ff5050; box-shadow: 0 0 12px rgba(255,80,80,0.45); }
+  .goal-unit { color: var(--muted); font-size: 15px; }
+  .goal-hint { color: var(--muted); font-size: 12px; margin-top: 8px; min-height: 16px; }
+  .goal-hint.error { color: #ff7070; }
+  .goal-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 12px 0 16px; }
+  .goal-chip {
+    min-height: 44px; padding: 8px 16px;
+    background: rgba(57,255,20,0.08);
+    border: 1px solid rgba(57,255,20,0.3);
+    border-radius: 999px; color: var(--text);
+    font-size: 15px; font-family: 'Noto Sans TC', sans-serif;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .goal-chip.active {
+    background: rgba(57,255,20,0.28); border-color: var(--accent3);
+    color: var(--accent3); box-shadow: 0 0 10px rgba(57,255,20,0.35); font-weight: 700;
+  }
+  .goal-chip:active { transform: scale(0.95); }
+  .goal-actions { display: flex; gap: 10px; }
+  .goal-actions button {
+    flex: 1; min-height: 50px; border-radius: 12px;
+    font-size: 16px; font-family: 'Noto Sans TC', sans-serif; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #goal-cancel { background: rgba(120,140,180,0.12); border: 1px solid rgba(120,140,180,0.4); color: var(--text); }
+  #goal-confirm {
+    background: rgba(57,255,20,0.25); border: 1px solid var(--accent3);
+    color: var(--accent3); font-weight: 700; box-shadow: 0 0 12px rgba(57,255,20,0.3);
+  }
+  .goal-actions button:active { transform: scale(0.97); }
+
+  /* ===== 皮膚切換（原味／木質／科技藍） ===== */
+  .skin-btns { display:flex; gap:clamp(6px, 2.5cqw, 16px); flex:1; justify-content:flex-end; }
+  .skin-btn {
+    flex:1; max-width:150px; min-height:clamp(40px, 14cqw, 64px); padding:6px 2px;
+    background:rgba(168,85,247,0.10); border:1px solid rgba(168,85,247,0.35);
+    border-radius:10px; color:var(--muted); font-size:clamp(11px, 4.8cqw, 24px);
+    font-family:'Noto Sans TC',sans-serif; cursor:pointer; white-space:nowrap;
+    transition:all .2s; -webkit-tap-highlight-color:transparent;
+  }
+  .skin-btn.active {
+    background:rgba(168,85,247,0.38); border-color:#a855f7; color:#e9d5ff;
+    box-shadow:0 0 10px rgba(168,85,247,0.45); font-weight:700;
+  }
+  .skin-btn:active { transform:scale(.95); }
+  body, .panel, .map-overlay, .map-coords, #close-btn, .goal-card {
+    transition:background-color .35s, border-color .35s, color .35s;
+  }
+
+  /* ---- 木質：深色木板紋＋羊皮紙面板＋琥珀字 ---- */
+  body[data-skin="wood"] {
+    --bg:#2b1a0e; --panel:#f3e2c2; --border:#6b4423;
+    --accent:#a85b08; --accent2:#b84a12; --accent3:#5f7d1a;
+    --text:#3e2712; --muted:#7a5a36;
+    --glow:0 1px 0 rgba(255,248,225,.8); --glow2:0 1px 0 rgba(255,248,225,.8);
+    background:
+      repeating-linear-gradient(93deg, rgba(0,0,0,.16) 0 2px, transparent 2px 74px),
+      repeating-linear-gradient(0deg, rgba(255,205,140,.05) 0 3px, transparent 3px 9px),
+      linear-gradient(160deg,#4a2c14,#2b1a0e 55%,#3d2412);
+  }
+  body[data-skin="wood"] .panel {
+    background:
+      repeating-linear-gradient(0deg, rgba(146,104,52,.06) 0 2px, transparent 2px 7px),
+      linear-gradient(165deg,#f8ead0,#eed9b4 60%,#e6cf9f);
+    border:2px solid #6b4423; border-radius:10px;
+    box-shadow:inset 0 0 0 2px rgba(255,250,235,.55), inset 0 0 24px rgba(146,104,52,.28), 0 3px 10px rgba(0,0,0,.5);
+  }
+  body[data-skin="wood"] .panel::before {
+    height:5px; opacity:1;
+    background:linear-gradient(90deg,#5a3a1c,#9a6a34 30%,#c99a55 50%,#9a6a34 70%,#5a3a1c);
+  }
+  body[data-skin="wood"] #panel-map { border-color:#54331a; box-shadow:inset 0 0 0 3px #7a5228, 0 3px 10px rgba(0,0,0,.55); }
+  body[data-skin="wood"] .leaflet-tile-pane { filter:sepia(.38) saturate(.82) brightness(1.02) contrast(.96); }
+  body[data-skin="wood"] .map-overlay, body[data-skin="wood"] .map-coords {
+    background:rgba(248,234,208,.92); border:1px solid #8a6134; color:#6b3f10;
+    box-shadow:0 2px 6px rgba(59,36,16,.35);
+  }
+  body[data-skin="wood"] .settings-title {
+    color:#6b3f10; border-color:#8a6134; background:rgba(146,104,52,.16); font-family:'Noto Sans TC',sans-serif; font-weight:700;
+  }
+  body[data-skin="wood"] .toggle-btn, body[data-skin="wood"] .announce-btn, body[data-skin="wood"] .skin-btn {
+    background:rgba(146,104,52,.14); border-color:#8a6134; color:#6b3f10;
+  }
+  body[data-skin="wood"] .toggle-btn.active, body[data-skin="wood"] .skin-btn.active {
+    background:linear-gradient(180deg,#a8742f,#7d521f); border-color:#54331a; color:#fff3d9;
+    box-shadow:inset 0 1px 0 rgba(255,240,210,.6), 0 2px 6px rgba(59,36,16,.4);
+  }
+  body[data-skin="wood"] .tab-btn { background:rgba(146,104,52,.12); border-color:rgba(138,97,52,.55); color:#7a5a36; }
+  body[data-skin="wood"] .tab-btn.active {
+    background:rgba(95,125,26,.22); border-color:#5f7d1a; color:#435c10; box-shadow:none; font-weight:700;
+  }
+  body[data-skin="wood"] .trip-item { background:rgba(146,104,52,.10); border-color:rgba(138,97,52,.45); }
+  body[data-skin="wood"] .steps-bar { background:rgba(95,125,26,.20); }
+  body[data-skin="wood"] .steps-bar-fill { background:linear-gradient(90deg,#7d9b2a,#a8b83a); box-shadow:none; }
+  body[data-skin="wood"] .speed-bar { background:rgba(184,74,18,.20); }
+  body[data-skin="wood"] .speed-bar-fill { background:linear-gradient(90deg,#b84a12,#e08a1e); box-shadow:none; }
+  body[data-skin="wood"] .steps-goal-btn { background:rgba(146,104,52,.14); border-color:#8a6134; color:#6b3f10; }
+  body[data-skin="wood"] .steps-goal-btn.achieved { color:#8a5a00; border-color:#c99700; background:rgba(255,215,0,.25); }
+  body[data-skin="wood"] .reset-btn { background:rgba(184,74,18,.10); border-color:rgba(184,74,18,.5); color:#9c3d0e; }
+  body[data-skin="wood"] .reset-all-btn { color:#8a5a00; border-color:rgba(201,151,0,.65); background:rgba(255,190,60,.18); }
+  body[data-skin="wood"] #close-btn {
+    background:linear-gradient(180deg,#8a6134,#5a3a1c); border-color:#c99a55; color:#fff3d9;
+    box-shadow:0 2px 8px rgba(0,0,0,.5);
+  }
+  body[data-skin="wood"] #goal-modal { background:rgba(43,26,14,.72); }
+  body[data-skin="wood"] .goal-card {
+    background:linear-gradient(165deg,#f8ead0,#eed9b4); border:2px solid #6b4423;
+    box-shadow:0 10px 30px rgba(0,0,0,.55); color:#3e2712;
+  }
+  body[data-skin="wood"] .goal-title { color:#6b3f10; }
+  body[data-skin="wood"] #goal-input { background:rgba(255,250,238,.85); border-color:#8a6134; color:#3e2712; }
+  body[data-skin="wood"] #goal-input:focus { border-color:#a85b08; box-shadow:0 0 10px rgba(168,91,8,.35); }
+  body[data-skin="wood"] .goal-chip { background:rgba(146,104,52,.12); border-color:#8a6134; color:#3e2712; }
+  body[data-skin="wood"] .goal-chip.active { background:rgba(95,125,26,.25); border-color:#5f7d1a; color:#435c10; box-shadow:none; }
+  body[data-skin="wood"] #goal-cancel { background:rgba(146,104,52,.14); border-color:#8a6134; color:#3e2712; }
+  body[data-skin="wood"] #goal-confirm { background:linear-gradient(180deg,#7d9b2a,#5f7d1a); border-color:#435c10; color:#fffbe8; box-shadow:none; }
+
+  /* ---- 科技藍：影視 HUD 半透明藍框 ---- */
+  body[data-skin="hud"] {
+    --bg:#010b1c; --panel:rgba(3,34,72,.55); --border:rgba(0,229,255,.75);
+    --accent:#00e5ff; --accent2:#ffb02e; --accent3:#00ffc8;
+    --text:#dff6ff; --muted:#7fc7e8;
+    --glow:0 0 18px rgba(0,229,255,.75); --glow2:0 0 18px rgba(255,176,46,.65);
+    background:
+      linear-gradient(rgba(0,229,255,.055) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,.055) 1px, transparent 1px),
+      radial-gradient(120% 90% at 50% 0%, #063a73 0%, #021a3a 52%, #010812 100%);
+    background-size:34px 34px, 34px 34px, auto;
+  }
+  body[data-skin="hud"] .panel {
+    background:linear-gradient(160deg, rgba(6,64,128,.52), rgba(2,24,56,.62));
+    border:1px solid rgba(0,229,255,.8); border-radius:4px;
+    box-shadow:inset 0 0 22px rgba(0,160,255,.20), 0 0 14px rgba(0,229,255,.28);
+    backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+    clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);
+  }
+  body[data-skin="hud"] .panel::before {
+    height:1px; opacity:1;
+    background:linear-gradient(90deg,transparent,#00e5ff 25%,#bffcff 50%,#00e5ff 75%,transparent);
+    box-shadow:0 0 8px rgba(0,229,255,.9);
+  }
+  body[data-skin="hud"] #panel-map {
+    border-color:rgba(0,229,255,.95);
+    box-shadow:inset 0 0 0 1px rgba(191,252,255,.35), 0 0 22px rgba(0,229,255,.45);
+  }
+  body[data-skin="hud"] #map { border-radius:4px; }
+  body[data-skin="hud"] .leaflet-tile-pane { filter:brightness(.78) saturate(1.15) hue-rotate(185deg) invert(1); }
+  body[data-skin="hud"] .map-overlay, body[data-skin="hud"] .map-coords {
+    background:rgba(2,32,72,.62); border:1px solid rgba(0,229,255,.85); color:#bffcff;
+    border-radius:3px; box-shadow:0 0 10px rgba(0,229,255,.35);
+    backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+  }
+  body[data-skin="hud"] .settings-title {
+    color:#00e5ff; border-color:rgba(0,229,255,.7); background:rgba(0,90,160,.28);
+    border-radius:3px; text-shadow:0 0 8px rgba(0,229,255,.8);
+  }
+  body[data-skin="hud"] .toggle-btn, body[data-skin="hud"] .announce-btn, body[data-skin="hud"] .skin-btn {
+    background:rgba(0,90,160,.25); border-color:rgba(0,229,255,.65); color:#9beaff; border-radius:3px;
+  }
+  body[data-skin="hud"] .toggle-btn.active, body[data-skin="hud"] .skin-btn.active {
+    background:rgba(0,229,255,.32); border-color:#00e5ff; color:#ffffff;
+    box-shadow:0 0 12px rgba(0,229,255,.65), inset 0 0 10px rgba(0,229,255,.35);
+  }
+  body[data-skin="hud"] .tab-btn { background:rgba(0,90,160,.22); border-color:rgba(0,255,200,.45); color:#7fc7e8; border-radius:3px; }
+  body[data-skin="hud"] .tab-btn.active {
+    background:rgba(0,255,200,.25); border-color:#00ffc8; color:#d8fff4;
+    box-shadow:0 0 10px rgba(0,255,200,.5);
+  }
+  body[data-skin="hud"] .trip-item { background:rgba(0,90,160,.20); border-color:rgba(0,255,200,.4); border-radius:3px; }
+  body[data-skin="hud"] .steps-bar { background:rgba(0,255,200,.18); }
+  body[data-skin="hud"] .steps-bar-fill { background:linear-gradient(90deg,#00ffc8,#00e5ff); box-shadow:0 0 10px rgba(0,255,200,.8); }
+  body[data-skin="hud"] .speed-bar { background:rgba(255,176,46,.20); }
+  body[data-skin="hud"] #close-btn {
+    background:rgba(2,32,72,.62); border-color:rgba(0,229,255,.9); color:#dff6ff;
+    box-shadow:0 0 12px rgba(0,229,255,.5); backdrop-filter:blur(6px);
+  }
+  body[data-skin="hud"] .steps-goal-btn { background:rgba(0,90,160,.25); border-color:rgba(0,255,200,.55); color:#9beaff; }
+  body[data-skin="hud"] #goal-modal { background:rgba(1,10,28,.72); }
+  body[data-skin="hud"] .goal-card {
+    background:linear-gradient(160deg, rgba(6,64,128,.82), rgba(2,24,56,.9));
+    border:1px solid rgba(0,229,255,.9); border-radius:6px;
+    box-shadow:0 0 28px rgba(0,229,255,.45); color:#dff6ff;
+    backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+    clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px);
+  }
+  body[data-skin="hud"] .goal-title { color:#00ffc8; text-shadow:0 0 10px rgba(0,255,200,.6); }
+  body[data-skin="hud"] #goal-input { background:rgba(0,40,90,.55); border-color:rgba(0,255,200,.7); color:#ffffff; border-radius:4px; }
+  body[data-skin="hud"] #goal-input:focus { border-color:#00ffc8; box-shadow:0 0 12px rgba(0,255,200,.55); }
+  body[data-skin="hud"] .goal-chip { background:rgba(0,90,160,.28); border-color:rgba(0,229,255,.55); color:#dff6ff; border-radius:4px; }
+  body[data-skin="hud"] .goal-chip.active { background:rgba(0,255,200,.30); border-color:#00ffc8; color:#ffffff; box-shadow:0 0 10px rgba(0,255,200,.5); }
+  body[data-skin="hud"] #goal-cancel { background:rgba(0,90,160,.25); border-color:rgba(0,229,255,.55); color:#dff6ff; border-radius:4px; }
+  body[data-skin="hud"] #goal-confirm { background:rgba(0,255,200,.30); border-color:#00ffc8; color:#ffffff; border-radius:4px; box-shadow:0 0 12px rgba(0,255,200,.45); }
 </style>
 </head>
-<body>
+<body data-skin="original">
+<script>try{var _sk=localStorage.getItem('mapsClockSkin');if(_sk==='wood'||_sk==='hud'||_sk==='original')document.body.dataset.skin=_sk;}catch(e){}</script>
+<button id="close-btn" type="button" aria-label="關閉" title="關閉">✕</button>
+
 
 <!-- 左上：時間 -->
-<div class="panel" id="panel-time">
+<div class="panel swappable slot-tl is-small" id="panel-time" title="點一下放大到中間">
+  <div class="swap-hint">⤢</div>
   <div class="panel-label"><span class="gps-dot" id="gps-dot"></span>GPS TIME</div>
-  <div class="time-display" id="time-display">--:--:--</div>
+  <div class="time-display" id="time-display"><span class="time-main" id="time-main">--:--:--</span><span class="time-ampm" id="time-ampm"></span></div>
   <div class="date-display" id="date-display">----/--/--</div>
   <div class="lunar-display" id="lunar-display">農曆 --月--</div>
+  <div class="pinch-hint" id="pinch-hint">雙指縮放字體</div>
+  <div class="pinch-badge" id="pinch-badge"></div>
 </div>
 
 <!-- 右上：時速 -->
-<div class="panel" id="panel-speed">
+<div class="panel swappable slot-tr is-small" id="panel-speed" title="點一下放大到中間">
+  <div class="swap-hint">⤢</div>
   <div class="panel-label">SPEED</div>
   <div class="speed-display" id="speed-display">0</div>
   <div class="speed-unit">KM/H</div>
@@ -395,31 +767,44 @@
 </div>
 
 <!-- 中：地圖 -->
-<div class="panel" id="panel-map">
+<div class="panel swappable slot-mid is-center" id="panel-map" title="縮小時點一下放大回中間">
+  <div class="swap-hint">⤢</div>
   <div id="map"></div>
   <div class="map-overlay" id="map-status">🗺 等待GPS定位...</div>
   <div class="map-coords" id="map-coords">---</div>
 </div>
 
 <!-- 左下：設定 -->
-<div class="panel" id="panel-settings">
-  <div style="width:100%;text-align:center;font-size:clamp(9px,1.8vw,12px);letter-spacing:2px;color:#a855f7;font-family:'Orbitron',monospace;padding:3px 0;margin-bottom:5px;border:1px solid rgba(168,85,247,0.3);border-radius:8px;background:rgba(168,85,247,0.08);">設 定</div>
-  <div class="setting-row">
-    <span class="setting-label">報時</span>
-    <button class="toggle-btn active" id="btn-announce" onclick="toggleAnnounce()">開啟</button>
-  </div>
-  <div class="setting-row">
-    <span class="setting-label">時制</span>
-    <button class="toggle-btn active" id="btn-hour" onclick="toggleHour()">24H</button>
+<div class="panel swappable slot-bl is-small" id="panel-settings" title="點空白處放大到中間（按鈕照常可按）">
+  <div class="swap-hint">⤢</div>
+  <div class="settings-title">設 定</div>
+  <div class="setting-row setting-pair">
+    <div class="setting-item">
+      <span class="setting-label">報時</span>
+      <button class="toggle-btn active" id="btn-announce" onclick="toggleAnnounce()">開啟</button>
+    </div>
+    <div class="setting-item">
+      <span class="setting-label">時制</span>
+      <button class="toggle-btn active" id="btn-hour" onclick="toggleHour()">24H</button>
+    </div>
   </div>
   <div class="setting-row">
     <span class="setting-label">立即報時</span>
     <button class="announce-btn" onclick="announceNow()">▶ 報時</button>
   </div>
+  <div class="setting-row">
+    <span class="setting-label">皮膚</span>
+    <div class="skin-btns">
+      <button class="skin-btn" data-skin-btn="original" onclick="setSkin('original')">原味</button>
+      <button class="skin-btn" data-skin-btn="wood" onclick="setSkin('wood')">木質</button>
+      <button class="skin-btn" data-skin-btn="hud" onclick="setSkin('hud')">科技藍</button>
+    </div>
+  </div>
 </div>
 
 <!-- 右下：步數/旅程/歸零 -->
-<div class="panel" id="panel-steps">
+<div class="panel swappable slot-br is-small" id="panel-steps" title="點一下放大到中間（按鈕照常可按）">
+  <div class="swap-hint">⤢</div>
   <div class="tabs">
     <button class="tab-btn active" onclick="switchTab('steps')">健走步數</button>
     <button class="tab-btn" onclick="switchTab('trip')">這趟旅程</button>
@@ -429,7 +814,7 @@
   <!-- 健走步數 -->
   <div class="tab-content active" id="tab-steps">
     <div class="steps-display" id="steps-display">0</div>
-    <div class="steps-sub" id="steps-goal">目標 10,000 步</div>
+    <button class="steps-goal-btn" id="steps-goal" onclick="openGoalDialog()" title="點一下設定步數目標">⚙ 目標 10,000 步</button>
     <div class="steps-bar"><div class="steps-bar-fill" id="steps-bar" style="width:0%"></div></div>
   </div>
 
@@ -460,7 +845,30 @@
     <div class="steps-sub" style="text-align:center;margin-bottom:8px;">選擇要歸零的項目</div>
     <button class="reset-btn" onclick="resetSteps()">👟 步數歸零</button>
     <button class="reset-btn" style="margin-top:4px;" onclick="resetTrip()">🏍️ 旅程歸零</button>
-    <button class="reset-btn" style="margin-top:4px;color:#ffaa00;border-color:rgba(255,170,0,0.4);background:rgba(255,170,0,0.1);" onclick="resetAll()">⚠️ 全部歸零</button>
+    <button class="reset-btn reset-all-btn" style="margin-top:4px;" onclick="resetAll()">⚠️ 全部歸零</button>
+  </div>
+</div>
+
+<!-- 步數目標設定 -->
+<div id="goal-modal" role="dialog" aria-modal="true" aria-label="設定健走步數目標">
+  <div class="goal-card">
+    <div class="goal-title">👟 健走步數目標</div>
+    <div class="goal-input-row">
+      <input id="goal-input" type="number" inputmode="numeric" min="1000" max="50000" step="500" value="10000">
+      <span class="goal-unit">步</span>
+    </div>
+    <div class="goal-hint" id="goal-hint">可輸入 1,000–50,000 步，或點下面常用目標</div>
+    <div class="goal-chips" id="goal-chips">
+      <button class="goal-chip" onclick="pickGoalPreset(5000)">5,000</button>
+      <button class="goal-chip" onclick="pickGoalPreset(8000)">8,000</button>
+      <button class="goal-chip" onclick="pickGoalPreset(10000)">10,000</button>
+      <button class="goal-chip" onclick="pickGoalPreset(15000)">15,000</button>
+      <button class="goal-chip" onclick="pickGoalPreset(20000)">20,000</button>
+    </div>
+    <div class="goal-actions">
+      <button id="goal-cancel" onclick="closeGoalDialog()">取消</button>
+      <button id="goal-confirm" onclick="confirmGoal()">確定</button>
+    </div>
   </div>
 </div>
 
@@ -472,7 +880,15 @@ let currentLat = null, currentLon = null;
 let currentSpeed = 0;
 let lastGPSLat = null, lastGPSLon = null, lastGPSTime = null;
 let stepCount = 0;
-let stepGoal = 10000;
+let stepGoal = loadStepGoal();
+
+function loadStepGoal() {
+  try {
+    const v = parseInt(localStorage.getItem('mapsClockStepGoal'), 10);
+    if (Number.isFinite(v) && v >= 1000 && v <= 50000) return v;
+  } catch (e) { /* localStorage 不可用時用預設 */ }
+  return 10000;
+}
 let map = null, marker = null;
 let lastHour = -1;
 
@@ -504,74 +920,109 @@ function initMap() {
     maxZoom: 19
   }).addTo(map);
 
-  const icon = L.divIcon({
-    className: '',
-    html: `<div style="width:16px;height:16px;background:#00d4ff;border:3px solid #fff;border-radius:50%;box-shadow:0 0 12px #00d4ff;"></div>`,
-    iconSize: [16, 16], iconAnchor: [8, 8]
-  });
+  const icon = markerIcon();
 
   marker = L.marker([23.6978, 120.9605], { icon }).addTo(map);
   L.control.zoom({ position: 'bottomright' }).addTo(map);
 }
 
 // ============ GPS 定位 ============
-function startGPS() {
-  if (!navigator.geolocation) {
-    document.getElementById('map-status').textContent = '❌ 不支援GPS';
-    return;
+// 策略：先低精度＋快取快速定位立刻顯示，再高精度 watchPosition 持續更新；
+// 失敗自動重試（間隔遞增），不一次失敗就停在「無法取得」。
+let gpsWatchId = null;
+let gpsHasFix = false;
+let gpsRetryDelay = 2000;      // 重試間隔，失敗後倍增，上限 30 秒
+let gpsRetryTimer = null;
+
+function setMapStatus(text) {
+  document.getElementById('map-status').textContent = text;
+}
+
+function handleGPSPosition(pos, coarse) {
+  const lat = pos.coords.latitude;
+  const lon = pos.coords.longitude;
+  const accuracy = pos.coords.accuracy || 9999;
+  const now = Date.now();
+  gpsHasFix = true;
+  gpsRetryDelay = 2000;        // 成功後重試間隔歸零
+
+  // 粗略定位（誤差大）只更新地圖，不計速度/旅程，避免跳點灌水
+  if (accuracy <= 100 && lastGPSLat !== null) {
+    const dt = (now - lastGPSTime) / 1000; // 秒
+    if (dt > 0.5) {
+      const dist = haversine(lastGPSLat, lastGPSLon, lat, lon); // 公里
+      const spd = (dist / dt) * 3600; // km/h
+      // 濾掉 GPS 跳點（超過 200km/h 忽略）
+      if (spd < 200) {
+        currentSpeed = Math.round(spd);
+        tripDist += dist;
+        tripSpeedSum += currentSpeed;
+        tripSpeedCount++;
+        if (currentSpeed > tripMaxSpeed) tripMaxSpeed = currentSpeed;
+      }
+    }
   }
 
-  navigator.geolocation.watchPosition(
-    pos => {
-      const lat = pos.coords.latitude;
-      const lon = pos.coords.longitude;
-      const now = Date.now();
+  // 也嘗試用原生speed
+  if (pos.coords.speed !== null && pos.coords.speed >= 0 && currentSpeed === 0) {
+    currentSpeed = Math.round(pos.coords.speed * 3.6);
+  }
 
-      // 用座標差計算速度（更可靠）
-      if (lastGPSLat !== null) {
-        const dt = (now - lastGPSTime) / 1000; // 秒
-        if (dt > 0.5) {
-          const dist = haversine(lastGPSLat, lastGPSLon, lat, lon); // 公里
-          const spd = (dist / dt) * 3600; // km/h
+  lastGPSLat = lat; lastGPSLon = lon; lastGPSTime = now;
+  currentLat = lat; currentLon = lon;
 
-          // 濾掉 GPS 跳點（超過 200km/h 忽略）
-          if (spd < 200) {
-            currentSpeed = Math.round(spd);
-            tripDist += dist;
-            tripSpeedSum += currentSpeed;
-            tripSpeedCount++;
-            if (currentSpeed > tripMaxSpeed) tripMaxSpeed = currentSpeed;
-          }
-        }
-      }
+  // 啟動旅程計時
+  if (!tripStartTime) {
+    tripStartTime = now;
+    tripTimerInterval = setInterval(updateTripTime, 1000);
+  }
 
-      // 也嘗試用原生speed
-      if (pos.coords.speed !== null && pos.coords.speed >= 0 && currentSpeed === 0) {
-        currentSpeed = Math.round(pos.coords.speed * 3.6);
-      }
+  updateSpeedDisplay();
+  updateTripStats();
+  updateMapPosition();
+  updateCoords();
 
-      lastGPSLat = lat; lastGPSLon = lon; lastGPSTime = now;
-      currentLat = lat; currentLon = lon;
+  document.getElementById('gps-dot').classList.add('active');
+  setMapStatus(coarse && accuracy > 50 ? '📍 定位中（粗略）' : '📡 GPS 定位中');
+}
 
-      // 啟動旅程計時
-      if (!tripStartTime) {
-        tripStartTime = now;
-        tripTimerInterval = setInterval(updateTripTime, 1000);
-      }
+function handleGPSError(err) {
+  document.getElementById('gps-dot').classList.remove('active');
+  setMapStatus(err && err.code === 1
+    ? '⚠️ 無法取得（請確認定位權限），重試中'
+    : '⚠️ 無法取得，重試中');
+  scheduleGPSRetry();
+}
 
-      updateSpeedDisplay();
-      updateTripStats();
-      updateMapPosition();
-      updateCoords();
+function scheduleGPSRetry() {
+  if (gpsRetryTimer) return;   // 已排程就不重複排
+  gpsRetryTimer = setTimeout(() => {
+    gpsRetryTimer = null;
+    startGPS();
+  }, gpsRetryDelay);
+  gpsRetryDelay = Math.min(gpsRetryDelay * 2, 30000);
+}
 
-      document.getElementById('gps-dot').classList.add('active');
-      document.getElementById('map-status').textContent = '📡 GPS 定位中';
-    },
-    err => {
-      document.getElementById('map-status').textContent = '⚠️ GPS 無法取得';
-      document.getElementById('gps-dot').classList.remove('active');
-    },
-    { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 }
+function startGPS() {
+  if (!navigator.geolocation) {
+    setMapStatus('❌ 不支援GPS');
+    return;
+  }
+  if (!gpsHasFix) setMapStatus('📍 定位中（粗略）...');
+
+  // 1) 低精度快速定位：可用 60 秒內快取，先把地圖移到大概位置
+  navigator.geolocation.getCurrentPosition(
+    pos => handleGPSPosition(pos, true),
+    () => {},                  // 快速定位失敗不報錯，交給 watch 與重試
+    { enableHighAccuracy: false, maximumAge: 60000, timeout: 5000 }
+  );
+
+  // 2) 高精度持續更新（重啟前先清掉舊 watch，避免重複）
+  if (gpsWatchId !== null) navigator.geolocation.clearWatch(gpsWatchId);
+  gpsWatchId = navigator.geolocation.watchPosition(
+    pos => handleGPSPosition(pos, false),
+    handleGPSError,
+    { enableHighAccuracy: true, maximumAge: 1000, timeout: 15000 }
   );
 }
 
@@ -632,11 +1083,14 @@ function updateTime() {
 
   let displayH = h, suffix = '';
   if (!is24h) {
-    suffix = h >= 12 ? ' PM' : ' AM';
+    suffix = h >= 12 ? 'PM' : 'AM';
     displayH = h % 12 || 12;
   }
 
-  document.getElementById('time-display').textContent = `${pad(displayH)}:${pad(m)}:${pad(s)}${suffix}`;
+  document.getElementById('time-main').textContent = `${pad(displayH)}:${pad(m)}:${pad(s)}`;
+  const ampmEl = document.getElementById('time-ampm');
+  ampmEl.textContent = suffix;
+  ampmEl.classList.toggle('show', !!suffix);
 
   const days = ['日','一','二','三','四','五','六'];
   document.getElementById('date-display').textContent =
@@ -651,54 +1105,32 @@ function updateTime() {
 
 function pad(n) { return String(n).padStart(2, '0'); }
 
-// ============ 農曆（精確查表法 2024-2027）============
+// ============ 農曆（Intl 中國曆法運算，不查表）============
 function getLunar(date) {
   const lunarDays = ['初一','初二','初三','初四','初五','初六','初七','初八','初九','初十',
     '十一','十二','十三','十四','十五','十六','十七','十八','十九','二十',
     '廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十'];
   const lunarMonths = ['正','二','三','四','五','六','七','八','九','十','冬','臘'];
-
-  // 每個農曆月的新月日期（國曆）及天數
-  // [年,月,日, 農曆月名, 天數]
-  const lunarTable = [
-    [2024, 2,10, '正',30],[2024, 3,11, '二',29],[2024, 4, 9, '三',30],
-    [2024, 5, 9, '四',29],[2024, 6, 6, '五',30],[2024, 7, 6, '閏四',29],
-    [2024, 8, 4, '六',30],[2024, 9, 3, '七',29],[2024,10, 3, '八',29],
-    [2024,11, 1, '九',30],[2024,12, 1, '十',29],[2024,12,31, '冬',30],
-    [2025, 1,29, '臘',30],[2025, 2,28, '正',29],[2025, 3,29, '二',30],
-    [2025, 4,28, '三',29],[2025, 5,27, '四',30],[2025, 6,25, '五',29],
-    [2025, 7,25, '六',30],[2025, 8,23, '七',30],[2025, 9,22, '八',29],
-    [2025,10,21, '九',30],[2025,11,20, '十',29],[2025,12,20, '冬',30],
-    [2026, 1,19, '臘',29],[2026, 2,17, '正',30],[2026, 3,19, '二',29],
-    [2026, 4,17, '三',30],[2026, 5,17, '四',29],[2026, 6,15, '五',30],
-    [2026, 7,15, '六',29],[2026, 8,13, '七',30],[2026, 9,12, '八',29],
-    [2026,10,11, '九',30],[2026,11,10, '十',29],[2026,12, 9, '冬',30],
-    [2027, 1, 8, '臘',29],[2027, 2, 6, '正',30],[2027, 3, 8, '二',29],
-  ];
-
-  const target = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-
-  // 找到對應的農曆月
-  let found = null;
-  for (let i = lunarTable.length - 1; i >= 0; i--) {
-    const [y, m, d] = lunarTable[i];
-    const monthStart = new Date(y, m-1, d);
-    if (target >= monthStart) {
-      found = { start: monthStart, name: lunarTable[i][3], days: lunarTable[i][4] };
-      break;
+  try {
+    const parts = new Intl.DateTimeFormat('zh-TW-u-ca-chinese', { month: 'numeric', day: 'numeric' }).formatToParts(date);
+    let monthRaw = '', dayRaw = '';
+    for (const part of parts) {
+      if (part.type === 'month') monthRaw = part.value;
+      if (part.type === 'day') dayRaw = part.value;
     }
+    // 只取數字組裝，避免手機語言環境回傳英文格式（如 6bis）或中文格式差異
+    const monthNum = parseInt(monthRaw.replace(/[^0-9]/g, ''), 10);
+    const dayNum = parseInt(dayRaw.replace(/[^0-9]/g, ''), 10);
+    const isLeap = /[^0-9]/.test(monthRaw);
+    if (!(monthNum >= 1 && monthNum <= 12) || !(dayNum >= 1 && dayNum <= 30)) return '農曆 計算中';
+    return `農曆 ${isLeap ? '閏' : ''}${lunarMonths[monthNum - 1]}月${lunarDays[dayNum - 1]}`;
+  } catch (e) {
+    return '農曆 計算中';
   }
-
-  if (!found) return '農曆 計算中';
-
-  const dayIndex = Math.floor((target - found.start) / 86400000);
-  return `農曆 ${found.name}月${lunarDays[Math.min(dayIndex, 29)]}`;
 }
 
 // ============ 語音報時 ==============
 function announceTime(h, m) {
-  if (!window.speechSynthesis) return;
-  window.speechSynthesis.cancel();
   const timeLabel = is24h
     ? `${h}點${m === 0 ? '整' : m + '分'}`
     : `${h >= 12 ? '下午' : '上午'}${h % 12 || 12}點${m === 0 ? '整' : m + '分'}`;
@@ -709,6 +1141,12 @@ function announceTime(h, m) {
     21:'晚上好！',22:'準備睡覺囉！',23:'夜深了，注意休息！',0:'午夜零時，好夢！'
   };
   const text = `現在${timeLabel}。${greetings[h] || ''}`;
+  // APK 內優先用原生 TTS（WebView 的 speechSynthesis 多半無聲）
+  if (window.AndroidBridge && AndroidBridge.speak) {
+    try { AndroidBridge.speak(text); return; } catch (e) { /* 落回網頁語音 */ }
+  }
+  if (!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
   const utter = new SpeechSynthesisUtterance(text);
   utter.lang = 'zh-TW'; utter.rate = 0.9; utter.pitch = 1;
   window.speechSynthesis.speak(utter);
@@ -754,10 +1192,73 @@ function listenMotion() {
 function updateStepsDisplay() {
   document.getElementById('steps-display').textContent = stepCount.toLocaleString();
   const pct = Math.min(stepCount / stepGoal * 100, 100);
-  document.getElementById('steps-bar').style.width = pct + '%';
-  document.getElementById('steps-goal').textContent =
-    stepCount >= stepGoal ? '✅ 達成目標！' : `目標 ${stepGoal.toLocaleString()} 步`;
+  const bar = document.getElementById('steps-bar');
+  bar.style.width = pct + '%';
+  const achieved = stepCount >= stepGoal;
+  bar.classList.toggle('achieved', achieved);
+  const goalBtn = document.getElementById('steps-goal');
+  goalBtn.classList.toggle('achieved', achieved);
+  goalBtn.textContent = achieved
+    ? `🎉 已達成 ${stepGoal.toLocaleString()} 步！`
+    : `⚙ 目標 ${stepGoal.toLocaleString()} 步`;
 }
+
+// ============ 步數目標設定 ============
+function syncGoalChips() {
+  const v = parseInt(document.getElementById('goal-input').value, 10);
+  document.querySelectorAll('.goal-chip').forEach(chip => {
+    chip.classList.toggle('active',
+      parseInt(chip.textContent.replace(/,/g, ''), 10) === v);
+  });
+}
+
+function openGoalDialog() {
+  const input = document.getElementById('goal-input');
+  input.value = stepGoal;
+  input.classList.remove('invalid');
+  const hint = document.getElementById('goal-hint');
+  hint.textContent = '可輸入 1,000–50,000 步，或點下面常用目標';
+  hint.classList.remove('error');
+  syncGoalChips();
+  document.getElementById('goal-modal').classList.add('open');
+}
+
+function closeGoalDialog() {
+  document.getElementById('goal-modal').classList.remove('open');
+}
+
+function pickGoalPreset(v) {
+  const input = document.getElementById('goal-input');
+  input.value = v;
+  input.classList.remove('invalid');
+  syncGoalChips();
+}
+
+function confirmGoal() {
+  const input = document.getElementById('goal-input');
+  const v = parseInt(input.value, 10);
+  if (!Number.isFinite(v) || v < 1000 || v > 50000) {
+    input.classList.add('invalid');
+    const hint = document.getElementById('goal-hint');
+    hint.textContent = '請輸入 1,000–50,000 之間的步數';
+    hint.classList.add('error');
+    input.focus();
+    return;
+  }
+  stepGoal = v;
+  try { localStorage.setItem('mapsClockStepGoal', String(v)); } catch (e) {}
+  updateStepsDisplay();
+  closeGoalDialog();
+}
+
+// 點對話框外圍取消；輸入時同步 chips；Enter 確定
+document.getElementById('goal-modal').addEventListener('click', e => {
+  if (e.target.id === 'goal-modal') closeGoalDialog();
+});
+document.getElementById('goal-input').addEventListener('input', syncGoalChips);
+document.getElementById('goal-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') confirmGoal();
+});
 
 // ============ 歸零 ============
 function resetSteps() {
@@ -781,6 +1282,42 @@ function resetAll() {
   switchTab('steps');
 }
 
+// ============ 皮膚 ============
+const SKIN_NAMES = ['original', 'wood', 'hud'];
+function markerColor() {
+  const skin = document.body.dataset.skin;
+  return skin === 'wood' ? '#b84a12' : (skin === 'hud' ? '#00e5ff' : '#00d4ff');
+}
+function markerIcon() {
+  const c = markerColor();
+  return L.divIcon({
+    className: '',
+    html: `<div style="width:16px;height:16px;background:${c};border:3px solid #fff;border-radius:50%;box-shadow:0 0 12px ${c};"></div>`,
+    iconSize: [16, 16], iconAnchor: [8, 8]
+  });
+}
+function applySkin(name) {
+  if (!SKIN_NAMES.includes(name)) name = 'original';
+  document.body.dataset.skin = name;
+  document.querySelectorAll('[data-skin-btn]').forEach(btn => {
+    const on = btn.dataset.skinBtn === name;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  if (marker) marker.setIcon(markerIcon());
+}
+function setSkin(name) {
+  applySkin(name);
+  try { localStorage.setItem('mapsClockSkin', document.body.dataset.skin); } catch (e) {}
+}
+function loadSkin() {
+  try {
+    const v = localStorage.getItem('mapsClockSkin');
+    if (SKIN_NAMES.includes(v)) return v;
+  } catch (e) {}
+  return 'original';
+}
+
 // ============ 設定 ============
 function toggleAnnounce() {
   announceEnabled = !announceEnabled;
@@ -794,17 +1331,225 @@ function toggleHour() {
   const btn = document.getElementById('btn-hour');
   btn.textContent = is24h ? '24H' : '12H';
   btn.classList.toggle('active', is24h);
+  updateTime();
+  if (typeof applyTimeScale === 'function') applyTimeScale();
 }
+
+
+// ============ 動態替換：五格跳換 ============
+// 任一角格（時間／速度／設定／步數／地圖）點空白處 → 與中間大格互換，
+// 中間模組退到被點的角格。設定/步數格內的按鈕照常運作，不觸發替換；
+// 地圖在中間時拖曳縮放不受影響，在角格時點它換回中間。
+// 版面位置存 localStorage mapsClockLayout，重開保留上次排法。
+let swapping = false;
+const ALL_SLOTS = ['slot-tl', 'slot-tr', 'slot-mid', 'slot-bl', 'slot-br'];
+const PANEL_IDS = ['panel-time', 'panel-speed', 'panel-map', 'panel-settings', 'panel-steps'];
+
+function slotOf(el) {
+  for (const s of ALL_SLOTS)
+    if (el.classList.contains(s)) return s;
+  return null;
+}
+
+function saveLayout() {
+  try {
+    const layout = {};
+    PANEL_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) layout[id] = slotOf(el);
+    });
+    localStorage.setItem('mapsClockLayout', JSON.stringify(layout));
+  } catch (e) {}
+}
+
+function restoreLayout() {
+  try {
+    const layout = JSON.parse(localStorage.getItem('mapsClockLayout') || 'null');
+    if (!layout) return;
+    // 驗證：五個模組、五個格位，必須是一對一排列才套用，壞資料就用預設排法
+    const slots = PANEL_IDS.map(id => layout[id]);
+    if (slots.some(s => !ALL_SLOTS.includes(s))) return;
+    if (new Set(slots).size !== ALL_SLOTS.length) return;
+    PANEL_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      ALL_SLOTS.forEach(s => el.classList.remove(s));
+      el.classList.add(layout[id]);
+    });
+  } catch (e) {}
+}
+
+function refreshSwapState() {
+  document.querySelectorAll('.swappable').forEach(el => {
+    const center = el.classList.contains('slot-mid');
+    el.classList.toggle('is-center', center);
+    el.classList.toggle('is-small', !center);
+  });
+  // 地圖在小格：停用拖曳縮放，點按優先；在大格恢復操作
+  if (map) {
+    const mapSmall = !document.getElementById('panel-map').classList.contains('slot-mid');
+    const fn = mapSmall ? 'disable' : 'enable';
+    ['dragging','scrollWheelZoom','doubleClickZoom','touchZoom','boxZoom','keyboard']
+      .forEach(k => { if (map[k]) map[k][fn](); });
+  }
+}
+
+function swapWithCenter(el) {
+  if (swapping || el.classList.contains('slot-mid')) return;
+  const center = document.querySelector('.swappable.slot-mid');
+  if (!center) return;
+  swapping = true;
+
+  // FLIP：First 量測
+  const r1 = el.getBoundingClientRect();
+  const r2 = center.getBoundingClientRect();
+  const slotEl = slotOf(el);
+
+  // Last：交換格位
+  el.classList.remove(slotEl); el.classList.add('slot-mid');
+  center.classList.remove('slot-mid'); center.classList.add(slotEl);
+  refreshSwapState();
+  const n1 = el.getBoundingClientRect();
+  const n2 = center.getBoundingClientRect();
+
+  // Invert：先變回原位原大小
+  [[el, r1, n1], [center, r2, n2]].forEach(([m, from, to]) => {
+    m.classList.add('swapping');
+    m.style.transformOrigin = 'top left';
+    m.style.transition = 'none';
+    m.style.transform =
+      `translate(${from.left - to.left}px, ${from.top - to.top}px)` +
+      ` scale(${from.width / to.width}, ${from.height / to.height})`;
+  });
+  if (map) map.invalidateSize();
+
+  // Play
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    [el, center].forEach(m => {
+      m.style.transition = 'transform 450ms cubic-bezier(.4,0,.2,1)';
+      m.style.transform = '';
+    });
+    setTimeout(() => { if (map) map.invalidateSize(); }, 225);
+    setTimeout(() => {
+      [el, center].forEach(m => {
+        m.classList.remove('swapping');
+        m.style.transition = ''; m.style.transform = ''; m.style.transformOrigin = '';
+      });
+      if (map) map.invalidateSize();
+      applyTimeScale();
+      saveLayout();
+      swapping = false;
+    }, 470);
+  }));
+}
+
+document.querySelectorAll('.swappable').forEach(el => {
+  el.addEventListener('click', e => {
+    if (Date.now() < pinchSuppressClickUntil) return; // 雙指縮放後不誤觸替換
+    if (e.target.closest('button, input, select, a')) return; // 設定/步數格按鈕不觸發
+    if (el.classList.contains('slot-mid')) return; // 大格不攔截（地圖拖曳照常）
+    swapWithCenter(el);
+  });
+});
+
+// ============ 雙指縮放時間字體 ============
+// 時間格（小格或大格）雙指 pinch 調倍率 0.7–1.8，預設 1.15，存 localStorage。
+// 有效倍率另受格寬上限保護：量測文字寬度，溢出就等比縮回，12H 單行不爆格。
+let timeScale = 1.15;
+let pinchSuppressClickUntil = 0;
+try {
+  const _ts = parseFloat(localStorage.getItem('mapsClockTimeScale'));
+  if (isFinite(_ts)) timeScale = Math.min(1.8, Math.max(0.7, _ts));
+} catch (e) {}
+
+function applyTimeScale() {
+  const panel = document.getElementById('panel-time');
+  const disp = document.getElementById('time-display');
+  if (!panel || !disp) return;
+  panel.style.setProperty('--time-scale-eff', timeScale);
+  // 格寬上限：文字（含 AM/PM）寬度超過格內寬就等比縮小有效倍率
+  requestAnimationFrame(() => {
+    const avail = panel.clientWidth - 24;
+    const main = document.getElementById('time-main');
+    const ampm = document.getElementById('time-ampm');
+    let textW = main ? main.scrollWidth : 0;
+    if (ampm && ampm.classList.contains('show')) textW += ampm.offsetWidth + 6;
+    if (avail > 0 && textW > avail) {
+      const eff = Math.max(0.5, timeScale * avail / textW);
+      panel.style.setProperty('--time-scale-eff', eff);
+    }
+  });
+}
+
+(function initPinch() {
+  const panel = document.getElementById('panel-time');
+  const badge = document.getElementById('pinch-badge');
+  const hint = document.getElementById('pinch-hint');
+  if (!panel) return;
+  const pointers = new Map();
+  let pinchStartDist = 0, pinchStartScale = 1, pinching = false;
+  const dist = () => {
+    const pts = [...pointers.values()];
+    return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+  };
+  panel.addEventListener('pointerdown', e => {
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 2) {
+      pinching = true;
+      pinchStartDist = dist();
+      pinchStartScale = timeScale;
+      pinchSuppressClickUntil = Date.now() + 600;
+      if (badge) { badge.textContent = Math.round(timeScale * 100) + '%'; badge.classList.add('show'); }
+    }
+  });
+  panel.addEventListener('pointermove', e => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinching && pointers.size === 2 && pinchStartDist > 0) {
+      e.preventDefault();
+      timeScale = Math.min(1.8, Math.max(0.7, pinchStartScale * dist() / pinchStartDist));
+      pinchSuppressClickUntil = Date.now() + 600;
+      applyTimeScale();
+      if (badge) badge.textContent = Math.round(timeScale * 100) + '%';
+    }
+  });
+  const endPointer = e => {
+    pointers.delete(e.pointerId);
+    if (pinching && pointers.size < 2) {
+      pinching = false;
+      pinchSuppressClickUntil = Date.now() + 400;
+      try { localStorage.setItem('mapsClockTimeScale', String(timeScale)); } catch (err) {}
+      if (badge) setTimeout(() => badge.classList.remove('show'), 600);
+    }
+  };
+  panel.addEventListener('pointerup', endPointer);
+  panel.addEventListener('pointercancel', endPointer);
+  if (hint) setTimeout(() => hint.classList.add('fade'), 5000);
+  window.addEventListener('resize', applyTimeScale);
+})();
 
 // ============ 啟動 ============
 document.addEventListener('DOMContentLoaded', () => {
+  applySkin(loadSkin());
+  restoreLayout();
   initMap();
+  refreshSwapState();
+  applyTimeScale();
   startGPS();
   initPedometer();
+  updateStepsDisplay();
   updateTime();
   setInterval(updateTime, 1000);
 });
 </script>
 
+<script>
+// ============ 右上浮動關閉鈕 ============
+document.getElementById('close-btn').addEventListener('click', function () {
+  if (window.AndroidBridge && AndroidBridge.closeApp) { AndroidBridge.closeApp(); return; }
+  window.close();
+  setTimeout(function () { alert('瀏覽器不允許網頁自行關閉，請用返回鍵或關閉分頁離開。'); }, 300);
+});
+</script>
 </body>
 </html>
