@@ -3,7 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>GPS Clock Elite v3（動態替換）</title>
+<title>GPS 地圖時鐘</title>
+<!-- PWA：可加入主畫面、全螢幕開啟、離線可用（路徑皆相對，GitHub Pages 子路徑 /Maps-clock/ 也正確） -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a0e1a">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="地圖時鐘">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -1550,6 +1559,15 @@ document.getElementById('close-btn').addEventListener('click', function () {
   window.close();
   setTimeout(function () { alert('瀏覽器不允許網頁自行關閉，請用返回鍵或關閉分頁離開。'); }, 300);
 });
+</script>
+
+<script>
+// PWA service worker 註冊（相對路徑，scope 自動落在 /Maps-clock/ 子路徑下）
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () { /* 離線支援失敗不影響使用 */ });
+  });
+}
 </script>
 </body>
 </html>
