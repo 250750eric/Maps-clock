@@ -1,6 +1,6 @@
 # GPS 地圖時鐘 Maps-clock
 
-> 為外送員設計的禮物軟體：時間、地圖、速度、步數，一個畫面全看到。
+> 為外送員設計的免費禮物軟體：時間、地圖、速度表、步數，一個畫面全看到。
 
 A gift app designed for delivery riders: clock, map, speed and step counter in one screen, with swappable panels.
 
@@ -99,3 +99,7 @@ iPhone 網頁版的限制（蘋果系統規定，不是程式壞掉）：
 有想法或發現問題，歡迎開 Issue 告訴我。
 
 — Eric，2026 年聖誕節完稿
+
+## 關鍵字
+
+外送員工具、GPS 時鐘、地圖時鐘、速度表、機車速度顯示、跑單助手、農曆時鐘、語音報時、計步器、delivery rider clock、GPS speedometer、map clock、free Android APK、PWA
